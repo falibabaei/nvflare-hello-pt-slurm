@@ -1,0 +1,75 @@
+{
+    "format_version": 2,
+    "executors": [
+        {
+            "tasks": [
+                "*"
+            ],
+            "executor": {
+                "path": "nvflare.app_opt.pt.client_api_launcher_executor.PTClientAPILauncherExecutor",
+                "args": {
+                    "pipe_id": "pipe",
+                    "launcher_id": "launcher",
+                    "external_pre_init_timeout": 3600,
+                    "max_resends": null
+                }
+            }
+        }
+    ],
+    "components": [
+        {
+            "id": "event_to_fed",
+            "path": "nvflare.app_common.widgets.convert_to_fed_event.ConvertToFedEvent",
+            "args": {
+                "events_to_convert": [
+                    "analytix_log_stats"
+                ]
+            }
+        },
+        {
+            "id": "pipe",
+            "path": "nvflare.fuel.utils.pipe.file_pipe.FilePipe",
+            "args": {
+                "mode": "PASSIVE",
+                "root_path": "{WORKSPACE}"
+            }
+        },
+        {
+            "id": "launcher",
+            "path": "slurm_launcher.SlurmLauncher",
+            "args": {
+                "script": "python3 -u custom/client.py --batch_size 16 --epochs 2 --num_workers 2",
+                "sbatch_options": "--partition=normal --time=5:00:00 --gres=gpu:0",
+                "venv_path": "/home/scc/se1131/nvflare"
+            }
+        },
+        {
+            "id": "metrics_pipe",
+            "path": "nvflare.fuel.utils.pipe.file_pipe.FilePipe",
+            "args": {
+                "mode": "PASSIVE",
+                "root_path": "{WORKSPACE}"
+            }
+        },
+        {
+            "id": "metric_relay",
+            "path": "nvflare.app_common.widgets.metric_relay.MetricRelay",
+            "args": {
+                "pipe_id": "metrics_pipe",
+                "heartbeat_timeout": 0,
+                "event_type": "fed.analytix_log_stats"
+            }
+        },
+        {
+            "id": "config_preparer",
+            "path": "nvflare.app_common.widgets.external_configurator.ExternalConfigurator",
+            "args": {
+                "component_ids": [
+                    "metric_relay"
+                ]
+            }
+        }
+    ],
+    "task_data_filters": [],
+    "task_result_filters": []
+}
