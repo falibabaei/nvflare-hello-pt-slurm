@@ -119,4 +119,96 @@ The `SlurmLauncher` (in `slurm_launcher.py`) accepts:
 - `poll_interval`: Seconds between squeue/sacct polls (default: 10)
 - `log_dir`: Directory for sbatch stdout/stderr logs (default: `sbatch_logs/`)
 
+## Starting the Client on the Login Node
+
+Since the login node has internet access (required to reach the external FL server), run the NVFlare client there. Use `nohup` or `tmux` so the client persists after you logout.
+
+### Option 1: nohup (background, survives logout)
+
+```bash
+cd /path/to/provisioned/workspace
+nohup ./start.sh > ~/nvflare_client.log 2>&1 &
+disown
+```
+
+Verify it's running:
+
+```bash
+ps aux | grep start.sh
+tail -f ~/nvflare_client.log
+```
+
+To stop it later:
+
+```bash
+pkill -f start.sh
+# or find the PID
+ps aux | grep start.sh
+kill <PID>
+```
+
+### Option 2: tmux (interactive, survives logout)
+
+```bash
+tmux new -s nvflare-client
+cd /path/to/provisioned/workspace
+./start.sh
+# Press Ctrl+B then D to detach
+```
+
+Reattach later:
+
+```bash
+tmux attach -t nvflare-client
+```
+
+## Submitting a Job as Admin
+
+From a separate terminal (or after reattaching to tmux), use the NVFlare admin provision kit.
+
+### 1. Start the Admin Client
+
+```bash
+cd /path/to/admin/provisioned/workspace
+./start.sh
+```
+
+You should see the admin prompt (e.g. `@>`).
+
+### 2. Submit the Job
+
+Submit the exported job config:
+
+```bash
+@> job submit -j /path/to/jobs/job_config_1
+```
+
+### 3. Check Job Status
+
+```bash
+@> job list
+@> job list -m running
+```
+
+### 4. Other Useful Admin Commands
+
+```bash
+@> server status          # Check server status
+@> client status          # Check all clients
+@> app list               # List deployed apps
+@> job delete -j <job_id> # Cancel a running job
+```
+
+### Running Admin in Background (nohup)
+
+If you want the admin client to persist as well:
+
+```bash
+cd /path/to/admin/provisioned/workspace
+nohup ./start.sh > ~/nvflare_admin.log 2>&1 &
+disown
+```
+
+Then interact via the log file or restart interactively when needed.
+
 
