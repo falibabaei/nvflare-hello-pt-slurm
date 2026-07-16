@@ -2,7 +2,7 @@
 
 This is a **modified version** of the [NVFlare hello-pt example](https://github.com/NVIDIA/NVFlare/tree/main/examples/hello-world/hello-pt), adapted to run federated learning on an HPC cluster with SLURM. The original trains via NVFlare's simulator; this version uses `SlurmLauncher` to submit training jobs to compute nodes via `sbatch`. 
 
-The NVFlare client runs on the **login node** and launches the actual training script on a **compute node** via `sbatch`. The client and training script communicate through a shared filesystem pipe (`FilePipe`).
+The NVFlare client runs on the **service/workflow node** and launches the actual training script on a **compute node** via `sbatch`. The client and training script communicate through a shared filesystem pipe (`FilePipe`).
 
 ## Directory Structure
 
@@ -21,7 +21,7 @@ nvflare-hello-pt-slurm/
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│  Login Node                                              │
+│  service/workflow Node                                              │
 │                                                          │
 │  NVFlare Client (flare.init())                           │
 │       │                                                  │
@@ -45,7 +45,7 @@ nvflare-hello-pt-slurm/
 
 | Component | File | Where It Runs |
 |-----------|------|---------------|
-| NVFlare Client | `slurm_launcher.py` + NVFlare built-in | Login node |
+| NVFlare Client | `slurm_launcher.py` + NVFlare built-in | service/workflow node |
 | Training Script | `client.py` | Compute node (via sbatch) |
 | Model | `model.py` | Both (imported by client.py) |
 | Job Builder | `job_slurm.py` | Anywhere (exports job config) |
@@ -119,9 +119,9 @@ The `SlurmLauncher` (in `slurm_launcher.py`) accepts:
 - `poll_interval`: Seconds between squeue/sacct polls (default: 10)
 - `log_dir`: Directory for sbatch stdout/stderr logs (default: `sbatch_logs/`)
 
-## Starting the Client on the Login Node
+## Starting the Client on the service/workflow Node
 
-Since the login node has internet access (required to reach the external FL server), run the NVFlare client there. Use `nohup` or `tmux` so the client persists after you logout.
+Since the service/workflow node has internet access (required to reach the external FL server), run the NVFlare client there. Use `nohup` or `tmux` so the client persists after you logout.
 
 ### Option 1: nohup (background, survives logout)
 
